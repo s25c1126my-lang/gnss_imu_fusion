@@ -2,23 +2,20 @@
 # SPDX-License-Identifier: BSD-3-Clause
 
 """GNSS and IMU sensor fusion node."""
-# SPDX-FileCopyrightText: 2026 Takumi Yokoyama
-# SPDX-License-Identifier: BSD-3-Clause
-
-"""GNSS and IMU sensor fusion node."""
 
 import math
 
 import rclpy
 from rclpy.node import Node
 from rclpy.qos import qos_profile_sensor_data
-from sensor_msgs.msg import NavSatFix
+from sensor_msgs.msg import Imu, NavSatFix
 
 
 class FusionNode(Node):
-    """Receive GNSS data and calculate local coordinates."""
+    """Receive GNSS and IMU sensor data."""
 
     def __init__(self):
+        """Initialize the fusion node."""
         super().__init__('fusion_node')
 
         # 初期位置
@@ -30,6 +27,14 @@ class FusionNode(Node):
             NavSatFix,
             '/fix',
             self.gnss_callback,
+            qos_profile_sensor_data
+        )
+
+        # IMUサブスクライバー
+        self.imu_sub = self.create_subscription(
+            Imu,
+            '/imu/data',
+            self.imu_callback,
             qos_profile_sensor_data
         )
 
@@ -67,9 +72,22 @@ class FusionNode(Node):
         x = earth_radius * math.cos(self.origin_lat) * delta_lon
         y = earth_radius * (lat - self.origin_lat)
 
-        # 計算結果の表示
+        # GNSS座標の表示
         self.get_logger().info(
             f'Local position: x={x:.3f} m, y={y:.3f} m'
+        )
+
+    def imu_callback(self, msg):
+        """Receive and display IMU acceleration."""
+
+        # 各方向の加速度を取得
+        ax = msg.linear_acceleration.x
+        ay = msg.linear_acceleration.y
+        az = msg.linear_acceleration.z
+
+        # IMU加速度の表示
+        self.get_logger().info(
+            f'IMU: ax={ax:.3f}, ay={ay:.3f}, az={az:.3f} m/s^2'
         )
 
 
