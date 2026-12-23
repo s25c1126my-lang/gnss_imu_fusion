@@ -1,0 +1,48 @@
+# SPDX-FileCopyrightText: 2026 Takumi Yokoyama
+# SPDX-License-Identifier: BSD-3-Clause
+
+name: test
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+
+    container:
+      image: ros:jazzy-ros-base-noble
+
+    defaults:
+      run:
+        shell: bash
+
+    steps:
+      - name: Install dependencies
+        run: |
+          apt-get update
+          apt-get install -y \
+            git \
+            python3-pytest \
+            python3-colcon-common-extensions \
+            ros-jazzy-sensor-msgs \
+            ros-jazzy-geometry-msgs
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build package
+        run: |
+          source /opt/ros/jazzy/setup.bash
+          colcon build --packages-select gnss_imu_fusion
+
+      - name: Run tests
+        run: |
+          source /opt/ros/jazzy/setup.bash
+          source install/setup.bash
+          python3 -m pytest test/test_kalman.py test/test_fusion.py -v
