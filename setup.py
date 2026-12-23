@@ -1,7 +1,5 @@
 # SPDX-FileCopyrightText: 2026 Takumi Yokoyama
 # SPDX-License-Identifier: BSD-3-Clause
-BSD 3-Clause License
-Copyright (c) 2026, Takumi Yokoyama
 
 from setuptools import find_packages, setup
 
@@ -29,6 +27,7 @@ setup(
     },
     entry_points={
         'console_scripts': [
+            'fusion_node = gnss_imu_fusion.fusion_node:main',
         ],
     },
 )
