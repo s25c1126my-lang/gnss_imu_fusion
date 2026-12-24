@@ -6,13 +6,12 @@
 import time
 
 from geometry_msgs.msg import PointStamped
+from gnss_imu_fusion.fusion_node import FusionNode
 import pytest
 import rclpy
 from rclpy.executors import SingleThreadedExecutor
 from rclpy.node import Node
 from sensor_msgs.msg import Imu, NavSatFix
-
-from gnss_imu_fusion.fusion_node import FusionNode
 
 
 def wait_for(executor, condition, timeout=10.0):
@@ -28,7 +27,6 @@ def wait_for(executor, condition, timeout=10.0):
 
 def test_sensor_fusion():
     """Check GNSS and IMU communication and estimation."""
-
     rclpy.init()
 
     fusion = FusionNode()

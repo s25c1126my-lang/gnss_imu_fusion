@@ -9,7 +9,6 @@ class KalmanAxis:
 
     def __init__(self):
         """Initialize the state and covariance."""
-
         # 位置と速度の初期値
         self.position = 0.0
         self.velocity = 0.0
@@ -27,7 +26,6 @@ class KalmanAxis:
 
     def predict(self, acceleration, dt):
         """Predict position and velocity from acceleration."""
-
         self.position += (
             self.velocity * dt
             + 0.5 * acceleration * dt ** 2
@@ -57,7 +55,6 @@ class KalmanAxis:
 
     def update(self, measurement):
         """Correct the estimated state using GNSS position."""
-
         # カルマンゲイン
         s = self.p00 + self.r
 

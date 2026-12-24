@@ -6,12 +6,11 @@
 import math
 
 from geometry_msgs.msg import PointStamped
+from gnss_imu_fusion.kalman import KalmanAxis
 import rclpy
 from rclpy.node import Node
 from rclpy.qos import qos_profile_sensor_data
 from sensor_msgs.msg import Imu, NavSatFix
-
-from gnss_imu_fusion.kalman import KalmanAxis
 
 
 class FusionNode(Node):
@@ -59,7 +58,6 @@ class FusionNode(Node):
 
     def advance(self, current_time):
         """Predict the state to the current measurement time."""
-
         dt = (current_time - self.last_time) / 1e9
 
         if dt < 0.0:
@@ -82,7 +80,6 @@ class FusionNode(Node):
 
     def gnss_callback(self, msg):
         """Correct the estimated position using GNSS."""
-
         if msg.status.status < 0:
             self.get_logger().warning('Invalid GNSS fix')
             return
@@ -151,7 +148,6 @@ class FusionNode(Node):
 
     def imu_callback(self, msg):
         """Predict the position using local-frame acceleration."""
-
         # GNSSの初期測位を待つ
         if self.last_time is None:
             return
@@ -191,7 +187,6 @@ class FusionNode(Node):
 
     def publish_position(self, stamp):
         """Publish the estimated two-dimensional position."""
-
         msg = PointStamped()
 
         msg.header.stamp = stamp

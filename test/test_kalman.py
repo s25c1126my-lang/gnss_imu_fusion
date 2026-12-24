@@ -3,9 +3,8 @@
 
 """Unit tests for the Kalman filter."""
 
-import pytest
-
 from gnss_imu_fusion.kalman import KalmanAxis
+import pytest
 
 
 def test_initial_state():
