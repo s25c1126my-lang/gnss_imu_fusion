@@ -1,5 +1,7 @@
 # gnss_imu_fusion
 
+[![test](https://github.com/s25c1126my-lang/gnss_imu_fusion/actions/workflows/test.yml/badge.svg)](https://github.com/s25c1126my-lang/gnss_imu_fusion/actions/workflows/test.yml)
+
 GNSSとIMUのセンサ情報を用いて、カルマンフィルタによる
 2次元の自己位置推定を行うROS 2パッケージです。
 
