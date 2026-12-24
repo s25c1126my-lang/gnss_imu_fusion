@@ -158,6 +158,11 @@ $ python3 -m pytest test/test_kalman.py test/test_fusion.py -v
 
 ## ライセンス
 
+ROS 2が自動生成したテストファイルにはApache License 2.0が
+適用されています。
+
+詳細は[Apache License 2.0](./LICENSES/Apache-2.0.txt)を参照してください。
+
 本ソフトウェアはBSD 3-Clause Licenseの下で公開されています。
 
 詳細は[LICENSE](./LICENSE)を参照してください。
