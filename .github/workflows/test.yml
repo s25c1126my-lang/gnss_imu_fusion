@@ -31,7 +31,10 @@ jobs:
             python3-pytest \
             python3-colcon-common-extensions \
             ros-jazzy-sensor-msgs \
-            ros-jazzy-geometry-msgs
+            ros-jazzy-geometry-msgs \
+            ros-jazzy-ament-copyright \
+            ros-jazzy-ament-flake8 \
+            ros-jazzy-ament-pep257
 
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -39,10 +42,14 @@ jobs:
       - name: Build package
         run: |
           source /opt/ros/jazzy/setup.bash
-          colcon build --packages-select gnss_imu_fusion
+          mkdir -p /tmp/ros2_ws
+          cd /tmp/ros2_ws
+          colcon build \
+            --base-paths "$GITHUB_WORKSPACE" \
+            --packages-select gnss_imu_fusion
 
-      - name: Run tests
+      - name: Run all tests
         run: |
           source /opt/ros/jazzy/setup.bash
-          source install/setup.bash
-          python3 -m pytest test/test_kalman.py test/test_fusion.py -v
+          source /tmp/ros2_ws/install/setup.bash
+          python3 -m pytest test/ -v
