@@ -28,6 +28,28 @@ IMUの加速度から位置と速度を予測します。
 X方向とY方向にそれぞれカルマンフィルタを適用し、
 IMUによる予測とGNSSによる補正を行います。
 
+### ローカル座標への変換
+
+地球の半径を6,371,000 mとする球体近似を用いて、
+初期測位地点からの相対位置を算出します。
+
+$$
+x = R \cos(\phi_0)(\lambda - \lambda_0)
+$$
+
+$$
+y = R(\phi - \phi_0)
+$$
+
+- R：地球の近似半径
+- φ：現在の緯度
+- λ：現在の経度
+- φ₀：初期緯度
+- λ₀：初期経度
+
+緯度・経度はラジアンに変換して計算します。
+経度差は±πの範囲に正規化します。
+
 ## ノード
 
 ### fusion_node
@@ -128,6 +150,9 @@ $ ros2 topic echo /estimated_position
 - 測定間隔が2秒を超えた場合、次の有効なGNSS測位情報を用いて推定を再初期化します。
 - カルマンフィルタのノイズ分散には固定値を使用しています。
 - 疑似センサデータによる動作確認を行っており、実機による飛行試験は行っていません。
+- 測定時刻には0より大きいタイムスタンプを指定してください。
+- 初回の有効なGNSS測位情報を受信するまで、IMUデータは処理されません。
+- 直前に処理した測定時刻より古いデータは破棄されます。
 
 ## テスト
 
@@ -160,13 +185,21 @@ $ python3 -m pytest test/test_kalman.py test/test_fusion.py -v
 
 ## ライセンス
 
-ROS 2が自動生成したテストファイルにはApache License 2.0が
-適用されています。
-
-詳細は[Apache License 2.0](./LICENSES/Apache-2.0.txt)を参照してください。
-
-本ソフトウェアはBSD 3-Clause Licenseの下で公開されています。
+本パッケージの自作部分はBSD 3-Clause Licenseの下で
+公開されています。
 
 詳細は[LICENSE](./LICENSE)を参照してください。
 
 Copyright (c) 2026 Takumi Yokoyama
+
+以下のファイルはROS 2のパッケージ生成時に作成されたもので、
+Apache License 2.0が適用されています。
+
+- `test/test_copyright.py`
+- `test/test_flake8.py`
+- `test/test_pep257.py`
+
+Copyright 2015, 2017 Open Source Robotics Foundation, Inc.
+
+詳細は[Apache License 2.0](./LICENSES/Apache-2.0.txt)を
+参照してください。
