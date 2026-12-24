@@ -147,3 +147,159 @@ def test_sensor_fusion():
         fusion.destroy_node()
         tester.destroy_node()
         rclpy.shutdown()
+
+
+@pytest.fixture
+def fusion_node():
+    """Create a fusion node for invalid input tests."""
+    rclpy.init()
+    node = FusionNode()
+
+    try:
+        yield node
+    finally:
+        node.destroy_node()
+        rclpy.shutdown()
+
+
+def create_gnss():
+    """Create a valid GNSS message."""
+    msg = NavSatFix()
+    msg.header.stamp.sec = 10
+    msg.status.status = 0
+    msg.latitude = 35.68539
+    msg.longitude = 140.02613
+    return msg
+
+
+def create_imu():
+    """Create a valid IMU message."""
+    msg = Imu()
+    msg.header.stamp.sec = 11
+    msg.header.frame_id = 'gnss_local'
+    msg.linear_acceleration.x = 1.0
+    msg.linear_acceleration.y = 0.0
+    return msg
+
+
+def test_invalid_gnss_status(fusion_node):
+    """Reject GNSS data without a valid fix."""
+    msg = create_gnss()
+    msg.status.status = -1
+
+    fusion_node.gnss_callback(msg)
+
+    assert fusion_node.origin_lat is None
+    assert fusion_node.last_time is None
+
+
+def test_invalid_latitude(fusion_node):
+    """Reject latitude outside the valid range."""
+    msg = create_gnss()
+    msg.latitude = 91.0
+
+    fusion_node.gnss_callback(msg)
+
+    assert fusion_node.origin_lat is None
+
+
+def test_invalid_longitude(fusion_node):
+    """Reject longitude outside the valid range."""
+    msg = create_gnss()
+    msg.longitude = 181.0
+
+    fusion_node.gnss_callback(msg)
+
+    assert fusion_node.origin_lon is None
+
+
+def test_invalid_timestamp(fusion_node):
+    """Reject a zero GNSS timestamp."""
+    msg = create_gnss()
+    msg.header.stamp.sec = 0
+
+    fusion_node.gnss_callback(msg)
+
+    assert fusion_node.last_time is None
+
+
+def test_imu_before_gnss(fusion_node):
+    """Ignore IMU data before GNSS initialization."""
+    msg = create_imu()
+
+    fusion_node.imu_callback(msg)
+
+    assert fusion_node.last_time is None
+    assert fusion_node.last_ax == 0.0
+
+
+def test_nan_acceleration(fusion_node):
+    """Reject NaN acceleration."""
+    fusion_node.gnss_callback(create_gnss())
+
+    msg = create_imu()
+    msg.linear_acceleration.x = float('nan')
+
+    fusion_node.imu_callback(msg)
+
+    assert fusion_node.last_ax == 0.0
+    assert fusion_node.last_time == 10000000000
+
+
+def test_infinite_acceleration(fusion_node):
+    """Reject infinite acceleration."""
+    fusion_node.gnss_callback(create_gnss())
+
+    msg = create_imu()
+    msg.linear_acceleration.x = float('inf')
+
+    fusion_node.imu_callback(msg)
+
+    assert fusion_node.last_ax == 0.0
+    assert fusion_node.last_time == 10000000000
+
+
+def test_reversed_timestamp(fusion_node):
+    """Reject out-of-order measurements."""
+    fusion_node.gnss_callback(create_gnss())
+
+    msg = create_imu()
+    msg.header.stamp.sec = 9
+
+    fusion_node.imu_callback(msg)
+
+    assert fusion_node.last_time == 10000000000
+    assert fusion_node.last_ax == 0.0
+
+
+def test_invalid_frame(fusion_node):
+    """Reject acceleration in an unexpected frame."""
+    fusion_node.gnss_callback(create_gnss())
+
+    msg = create_imu()
+    msg.header.frame_id = 'invalid_frame'
+
+    fusion_node.imu_callback(msg)
+
+    assert fusion_node.last_ax == 0.0
+    assert fusion_node.last_time == 10000000000
+
+
+def test_measurement_gap(fusion_node):
+    """Check reinitialization after a measurement gap."""
+    fusion_node.gnss_callback(create_gnss())
+
+    msg = create_imu()
+    msg.header.stamp.sec = 13
+
+    fusion_node.imu_callback(msg)
+
+    assert fusion_node.last_time is None
+
+    gps = create_gnss()
+    gps.header.stamp.sec = 14
+
+    fusion_node.gnss_callback(gps)
+
+    assert fusion_node.last_time == 14000000000
+    assert fusion_node.filter_x.velocity == 0.0
