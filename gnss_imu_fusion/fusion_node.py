@@ -1,3 +1,31 @@
+# Copyright 2026 Takumi Yokoyama
+#
+# Redistribution and use in source and binary forms, with or without
+# modification, are permitted provided that the following conditions are met:
+#
+#    * Redistributions of source code must retain the above copyright
+#      notice, this list of conditions and the following disclaimer.
+#
+#    * Redistributions in binary form must reproduce the above copyright
+#      notice, this list of conditions and the following disclaimer in the
+#      documentation and/or other materials provided with the distribution.
+#
+#    * Neither the name of the Takumi Yokoyama nor the names of its
+#      contributors may be used to endorse or promote products derived from
+#      this software without specific prior written permission.
+#
+# THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+# AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+# IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE
+# ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE
+# LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR
+# CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF
+# SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS
+# INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN
+# CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
+# ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
+# POSSIBILITY OF SUCH DAMAGE.
+
 # SPDX-FileCopyrightText: 2026 Takumi Yokoyama
 # SPDX-License-Identifier: BSD-3-Clause
 
@@ -60,10 +88,12 @@ class FusionNode(Node):
         """Predict the state to the current measurement time."""
         dt = (current_time - self.last_time) / 1e9
 
+        # 測定時刻の逆転を検出
         if dt < 0.0:
             self.get_logger().warning('Out-of-order measurement')
             return False
 
+        # 測定間隔の異常を検出
         if dt > 2.0:
             self.get_logger().warning(
                 'Measurement gap too large. Waiting for GNSS.'
@@ -71,6 +101,7 @@ class FusionNode(Node):
             self.last_time = None
             return False
 
+        # 前回の加速度による位置と速度の予測
         if dt > 0.0:
             self.filter_x.predict(self.last_ax, dt)
             self.filter_y.predict(self.last_ay, dt)
@@ -80,15 +111,18 @@ class FusionNode(Node):
 
     def gnss_callback(self, msg):
         """Correct the estimated position using GNSS."""
+        # GNSS測位状態の確認
         if msg.status.status < 0:
             self.get_logger().warning('Invalid GNSS fix')
             return
 
+        # 緯度・経度の範囲確認
         if not (-90 <= msg.latitude <= 90 and
                 -180 <= msg.longitude <= 180):
             self.get_logger().warning('Invalid coordinates')
             return
 
+        # 測定時刻をナノ秒単位で取得
         current_time = (
             msg.header.stamp.sec * 1000000000
             + msg.header.stamp.nanosec
@@ -98,6 +132,7 @@ class FusionNode(Node):
             self.get_logger().warning('Invalid GNSS timestamp')
             return
 
+        # ラジアンへの変換
         lat = math.radians(msg.latitude)
         lon = math.radians(msg.longitude)
 
@@ -106,8 +141,10 @@ class FusionNode(Node):
             self.origin_lat = lat
             self.origin_lon = lon
 
+        # 地球の近似半径
         earth_radius = 6371000.0
 
+        # 経度差の正規化
         delta_lon = math.remainder(
             lon - self.origin_lon,
             2 * math.pi
@@ -136,7 +173,7 @@ class FusionNode(Node):
             self.last_time = current_time
 
         else:
-            # GNSSによる補正
+            # GNSS観測値による補正
             self.filter_x.update(x)
             self.filter_y.update(y)
 
@@ -157,16 +194,20 @@ class FusionNode(Node):
             self.get_logger().warning('Invalid IMU reference frame')
             return
 
+        # 加速度データの有無を確認
         if msg.linear_acceleration_covariance[0] == -1.0:
             return
 
+        # 加速度の取得
         ax = msg.linear_acceleration.x
         ay = msg.linear_acceleration.y
 
+        # NaN・無限大の除外
         if not (math.isfinite(ax) and math.isfinite(ay)):
             self.get_logger().warning('Invalid IMU acceleration')
             return
 
+        # 測定時刻の取得
         current_time = (
             msg.header.stamp.sec * 1000000000
             + msg.header.stamp.nanosec
@@ -176,6 +217,7 @@ class FusionNode(Node):
             self.get_logger().warning('Invalid IMU timestamp')
             return
 
+        # 位置と速度の予測
         if not self.advance(current_time):
             return
 
